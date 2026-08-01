@@ -25,9 +25,10 @@ function Titulo($t) {
   Write-Host ("=" * 62) -ForegroundColor DarkGray
 }
 
+# El aviso final lo da publicar.bat leyendo este codigo de salida:
+#   0 = subido con exito   |   1 = hubo un error
 function Cerrar($codigo) {
   Write-Host ""
-  if (-not $auto) { Read-Host "Enter para cerrar" | Out-Null }
   exit $codigo
 }
 
