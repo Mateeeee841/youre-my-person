@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- página personal: pedimos a los buscadores que no la indexen -->
+<meta name="robots" content="noindex, nofollow">
+<title>You're my person</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #000;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+
+  #escena {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: #000;
+  }
+
+  /* ============ PORTADA ============ */
+  #portada {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: min(100vw, calc(100vh * 16 / 9));
+    background: #fff;
+    transform-origin: 15.3% 33.3%;
+    transition: transform .85s cubic-bezier(.6,.02,.2,1),
+                opacity .55s ease .25s,
+                filter .7s ease;
+  }
+  #portada img { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+
+  /* ============ BOTON PLAY ============ */
+  #play {
+    position: absolute;
+    left: 15.3%; top: 33.3%;
+    width: 17.5%; aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 0; padding: 0; margin: 0;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  #play .disco {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: #4a6a96;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), box-shadow .35s ease;
+    animation: latido 2.6s ease-in-out infinite;
+  }
+  #play .disco svg { width: 42%; height: 42%; margin-left: 8%; fill: #fff; }
+
+  @keyframes latido {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(74,106,150,.40); }
+    50%      { box-shadow: 0 0 0 4.5% rgba(74,106,150,.10); }
+  }
+  #play:hover .disco, #play:focus-visible .disco {
+    transform: scale(1.09);
+    box-shadow: 0 12px 34px rgba(74,106,150,.45);
+    animation: none;
+  }
+  #play:active .disco { transform: scale(.94); }
+
+  .onda {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 3px solid #4a6a96;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #escena.arrancado .onda { animation: expandir .9s cubic-bezier(.2,.7,.3,1) forwards; }
+  #escena.arrancado .onda:nth-child(2) { animation-delay: .12s; }
+  #escena.arrancado .onda:nth-child(3) { animation-delay: .24s; }
+  @keyframes expandir {
+    0%   { transform: scale(1);   opacity: .85; }
+    100% { transform: scale(2.9); opacity: 0; }
+  }
+
+  #escena.arrancado #play .disco {
+    animation: none;
+    transform: scale(.2) rotate(-25deg);
+    opacity: 0;
+    transition: transform .6s cubic-bezier(.55,0,.35,1), opacity .5s ease .1s;
+  }
+  #escena.arrancado #portada {
+    transform: scale(1.6);
+    opacity: 0;
+    filter: blur(14px);
+    pointer-events: none;
+  }
+
+  /* ============ LEADER DE ACADEMIA ============ */
+  /* Reproduce el SMPTE Universal Leader: cruz de encuadre, disco con
+     aro doble, barrido de 1 vuelta por segundo y número al centro.    */
+  #leader {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #0d0d0d;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .01s linear;   /* la salida es corte seco, no fundido */
+    z-index: 3;
+    overflow: hidden;
+  }
+  #escena.leader #leader { opacity: 1; transition: opacity .35s ease; }
+
+  /* la película nunca está perfectamente quieta en el proyector */
+  #escena.leader #leader .disco,
+  #escena.leader #leader .cruz { animation: temblor .28s steps(2) infinite; }
+  @keyframes temblor {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(.08%, -.12%); }
+    100% { transform: translate(-.06%, .06%); }
+  }
+
+  .cruz { position: absolute; background: rgba(210,210,210,.30); }
+  .cruzV { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
+  .cruzH { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
+
+  #leader .disco {
+    position: relative;
+    width: min(46vh, 46vw); aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #leader .aro, #leader .aroInt {
+    position: absolute; border-radius: 50%;
+    border: 2px solid rgba(210,210,210,.45);
+  }
+  #leader .aro    { inset: 0; }
+  #leader .aroInt { inset: 14%; border-width: 1px; opacity: .6; }
+
+  /* barrido: sector que gira una vuelta por segundo, como el original */
+  #leader .barrido {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg,
+                rgba(255,255,255,.16) 0deg,
+                rgba(255,255,255,.05) 55deg,
+                transparent 80deg);
+    animation: barrer 1s linear infinite;
+  }
+  #leader .barrido::after {
+    content: "";
+    position: absolute; left: 50%; top: 0;
+    width: 2px; height: 50%;
+    margin-left: -1px;
+    background: rgba(235,235,235,.75);
+  }
+  @keyframes barrer { to { transform: rotate(360deg); } }
+
+  #leader .numero {
+    position: relative;
+    font-family: "Arial Narrow", Haettenschweiler, Impact, system-ui, sans-serif;
+    font-size: min(30vh, 30vw);
+    font-weight: 700;
+    line-height: 1;
+    color: #e8e8e8;
+    text-shadow: 0 0 22px rgba(255,255,255,.18);
+  }
+
+  .granoLeader {
+    position: absolute; inset: -50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+    opacity: .09;
+    pointer-events: none;
+    animation: granear .4s steps(4) infinite;
+  }
+
+  /* ============ CREDITOS ============ */
+  #creditos {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .5s ease;
+    z-index: 3;
+  }
+  #escena.creditos #creditos { opacity: 1; }
+
+  /* vineteado suave: concentra la vista en el centro */
+  #creditos::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.85) 100%);
+    pointer-events: none;
+  }
+
+  /* grano de pelicula */
+  #grano {
+    position: absolute; inset: -50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity: .05;
+    pointer-events: none;
+    animation: granear .5s steps(4) infinite;
+  }
+  @keyframes granear {
+    0%   { transform: translate(0,0); }
+    25%  { transform: translate(-3%, 2%); }
+    50%  { transform: translate(2%, -3%); }
+    75%  { transform: translate(-2%, -2%); }
+    100% { transform: translate(3%, 1%); }
+  }
+
+  .bloque {
+    position: absolute;
+    text-align: center;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .bloque.visible { opacity: 1; }
+
+  /* --- rol (arriba, chico, tracking amplio) --- */
+  .rol {
+    font-size: clamp(11px, 1.15vw, 17px);
+    font-weight: 600;
+    letter-spacing: .42em;
+    text-indent: .42em;          /* compensa el tracking del ultimo caracter */
+    text-transform: uppercase;
+    color: #9a9a9a;
+    margin-bottom: clamp(14px, 2.2vh, 26px);
+    min-height: 1.3em;
+  }
+  .rol span { display: inline-block; }
+  .rol.cambia span { animation: entraRol .5s cubic-bezier(.2,.7,.3,1); }
+  @keyframes entraRol {
+    0%   { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+    45%  { opacity: 1; transform: translateY(0);    filter: blur(0); }
+    100% { opacity: 1; }
+  }
+
+  /* --- nombre (grande, serif, anclado: no se mueve nunca = el chiste) --- */
+  .nombre {
+    font-family: Georgia, "Times New Roman", "Playfair Display", serif;
+    font-size: clamp(34px, 6.4vw, 96px);
+    font-weight: 400;
+    letter-spacing: .30em;
+    text-indent: .30em;
+    text-transform: uppercase;
+    color: #fff;
+    line-height: 1;
+  }
+
+  /* linea fina bajo el nombre, se expande al entrar */
+  .filete {
+    height: 1px;
+    background: rgba(255,255,255,.35);
+    margin: clamp(18px, 2.6vh, 30px) auto 0;
+    width: 0;
+    transition: width .8s cubic-bezier(.2,.8,.3,1);
+  }
+  .bloque.visible .filete { width: min(46vw, 420px); }
+
+  /* placa final: mas sobria y con mas aire */
+  #placaFinal .rol { color: #b9b9b9; letter-spacing: .5em; text-indent: .5em; }
+  #placaFinal .nombre {
+    font-size: clamp(26px, 4.3vw, 62px);
+    letter-spacing: .18em;
+    text-indent: .18em;
+  }
+  #placaFinal { transition: opacity .7s ease; }
+
+  /* entrada general del bloque: respiracion minima, nada de rebotes */
+  #placaAgus, #placaFinal { animation: respira 7s ease-out both; }
+  @keyframes respira {
+    from { transform: scale(1); }
+    to   { transform: scale(1.035); }
+  }
+
+  /* ============ VIDEO ============ */
+  #capaVideo {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .8s ease;
+    z-index: 4;
+  }
+  #capaVideo video {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    transform: scale(1.04);
+    transition: transform 1.2s cubic-bezier(.2,.8,.3,1);
+  }
+  #escena.reproduciendo #capaVideo { opacity: 1; pointer-events: auto; }
+  #escena.reproduciendo #capaVideo video { transform: scale(1); }
+
+  /* ============ SALA A OSCURAS ============
+     Desde que se toca Play no hay un solo elemento de interfaz:
+     ni controles de video, ni botones, ni cursor.                   */
+  #escena.arrancado { cursor: none; }
+
+  /* pantalla completa: el escenario ocupa todo, negro puro alrededor */
+  #escena:fullscreen { width: 100vw; height: 100vh; background: #000; }
+</style>
+</head>
+<body>
+
+<div id="escena">
+
+  <!-- PORTADA -->
+  <div id="portada">
+    <img src="portada.jpg" alt="You're my person">
+    <button id="play" aria-label="Reproducir video">
+      <span class="onda"></span>
+      <span class="onda"></span>
+      <span class="onda"></span>
+      <span class="disco">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l15-8.5z"/></svg>
+      </span>
+    </button>
+  </div>
+
+  <!-- LEADER DE ACADEMIA (cuenta regresiva) -->
+  <div id="leader">
+    <div class="granoLeader"></div>
+    <div class="cruz cruzV"></div>
+    <div class="cruz cruzH"></div>
+    <div class="disco">
+      <div class="aro"></div>
+      <div class="aroInt"></div>
+      <div class="barrido"></div>
+      <div class="numero" id="numero"></div>
+    </div>
+  </div>
+
+  <!-- CREDITOS -->
+  <div id="creditos">
+    <div id="grano"></div>
+
+    <div class="bloque" id="placaAgus">
+      <div class="rol" id="rol"><span></span></div>
+      <div class="nombre">Agustina</div>
+      <div class="filete"></div>
+    </div>
+
+    <div class="bloque" id="placaFinal">
+      <div class="rol"><span>Agradecimiento especial</span></div>
+      <div class="nombre">PSM IT Solutions</div>
+      <div class="filete"></div>
+    </div>
+  </div>
+
+  <!-- VIDEO -->
+  <div id="capaVideo">
+    <video id="video" src="video.mp4" playsinline preload="auto"></video>
+  </div>
+
+
+</div>
+
+<script>
+  /* ------------------------------------------------------------------
+     TIMING  (todo en milisegundos, tocalo aca)
+     El bloque de chiste dura exactamente 3 s: 8 roles x 375 ms.
+     La placa de PSM va aparte, con el tiempo de lectura estandar de
+     una placa de cine (~2,5 s) para que se lea sincera y no de risa.
+  ------------------------------------------------------------------ */
+  /* --- PRE-ROLL: leader de academia --------------------------------
+     Estructura real de laboratorio: negro de cabeza -> cuenta regresiva
+     -> el "2" se ve UN solo fotograma con su tono de 1 kHz (2-pop) ->
+     2 segundos de negro puro -> primer fotograma de programa.
+     El "1" no existe: mostrarlo es el error de aficionado.          */
+  const NEGRO_CABEZA = 600;   // negro antes de que entre el leader
+  const CUENTA       = [5, 4, 3];
+  const POR_NUMERO   = 1000;  // 1 s por número (1 vuelta del barrido)
+  const FLASH_DOS    = 42;    // el "2": 1 fotograma a 24 fps
+  const NEGRO_PREV   = 2000;  // los 2 s de negro reglamentarios
+
+  /* --- CREDITOS ---------------------------------------------------- */
+  const POR_ROL      = 620;   // cada rol en pantalla (da tiempo a leerlo)
+  const ENTRADA      = 550;   // fundido a negro + aparece "Agustina"
+  const CORTE        = 550;   // negro entre el chiste y la placa final
+  const PLACA_FINAL  = 3000;  // hold de la placa de PSM
+  const SALIDA       = 800;   // fundido de la placa final
+
+  const ROLES = [
+    "Dirección",
+    "Guion",
+    "Producción",
+    "Dirección de fotografía",
+    "Montaje",
+    "Vestuario",
+    "Casting",
+    "Catering"
+  ];
+
+  /* ==================================================================
+     AUDIO — todo sintetizado con Web Audio API.
+     Sin archivos externos: funciona offline y no suma peso a la carpeta.
+     Paleta: pad de cuerdas suave + caja de música + tick de proyector.
+  ================================================================== */
+  const AUDIO = (() => {
+    const VOL = 0.34;                 // volumen general (bajito, de fondo)
+    let ctx = null, master = null, verb = null, sesion = null;
+
+    // --- reverb: impulso de ruido con caída exponencial (sala chica) ---
+    function impulso(dur, decay) {
+      const n = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay);
+      }
+      return buf;
+    }
+
+    function init() {
+      if (ctx) return;
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = VOL;
+      master.connect(ctx.destination);
+
+      verb = ctx.createConvolver();
+      verb.buffer = impulso(2.8, 2.4);
+      const vg = ctx.createGain();
+      vg.gain.value = 0.5;
+      verb.connect(vg); vg.connect(master);
+    }
+
+    // cada reproducción cuelga de su propio gain: cortar es instantáneo
+    function nuevaSesion() {
+      if (sesion) sesion.gain.setValueAtTime(0, ctx.currentTime);
+      sesion = ctx.createGain();
+      sesion.gain.value = 1;
+      sesion.connect(master);
+      sesion.connect(verb);
+      return ctx.currentTime;
+    }
+
+    // --- nota de caja de música: ataque seco, cola larga ---
+    function nota(freq, t, dur, vol) {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.connect(sesion);
+
+      [['sine', 1, vol], ['triangle', 2.01, vol * 0.18]].forEach(([tipo, mult, v]) => {
+        const o = ctx.createOscillator();
+        o.type = tipo;
+        o.frequency.value = freq * mult;
+        const og = ctx.createGain();
+        og.gain.value = v / vol;
+        o.connect(og); og.connect(g);
+        o.start(t); o.stop(t + dur + 0.1);
+      });
+    }
+
+    // --- acorde sostenido tipo cuerdas: entra y sale lento ---
+    function acorde(freqs, t, dur, vol) {
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'lowpass';
+      filtro.frequency.setValueAtTime(500, t);
+      filtro.frequency.linearRampToValueAtTime(1400, t + dur * 0.5);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35);
+      g.gain.setValueAtTime(vol, t + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      filtro.connect(g); g.connect(sesion);
+
+      freqs.forEach((f, i) => {
+        [-4, 4].forEach(det => {            // detune: da cuerpo y anchura
+          const o = ctx.createOscillator();
+          o.type = 'triangle';
+          o.frequency.value = f;
+          o.detune.value = det + i;
+          const og = ctx.createGain();
+          og.gain.value = 1 / (freqs.length * 2);
+          o.connect(og); og.connect(filtro);
+          o.start(t); o.stop(t + dur + 0.15);
+        });
+      });
+    }
+
+    // --- tick de proyector: ruido cortito y filtrado ---
+    function tick(t, vol) {
+      const n = Math.floor(ctx.sampleRate * 0.05);
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1900; bp.Q.value = 1.4;
+      const g = ctx.createGain(); g.gain.value = vol;
+      src.connect(bp); bp.connect(g); g.connect(sesion);
+      src.start(t);
+    }
+
+    // --- barrido grave para el corte de portada a negro ---
+    function whoosh(t) {
+      const n = Math.floor(ctx.sampleRate * 1.1);
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1);
+
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(180, t);
+      lp.frequency.exponentialRampToValueAtTime(900, t + 0.45);
+      lp.frequency.exponentialRampToValueAtTime(120, t + 1.05);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+      src.connect(lp); lp.connect(g); g.connect(sesion);
+      src.start(t);
+    }
+
+    /* Notas (Hz). Progresión en Do mayor: Am – F – G – C.
+       La tensión de G cae justo en el corte a negro y resuelve
+       en Do mayor add9 sobre la placa de PSM.                      */
+    const N = { C3:130.81, E3:164.81, F3:174.61, G3:196.00, A3:220.00, B3:246.94,
+                C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00,
+                C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880.00,
+                C6:1046.50 };
+
+    // arpegio: una nota por cada rol que aparece, subiendo
+    const ARPEGIO = [N.A4, N.C5, N.E5, N.A5, N.C5, N.F5, N.D5, N.G5];
+
+    /* --- zumbido de proyector: ruido grave + golpe de sprocket por vuelta --- */
+    function proyector(t, dur) {
+      const n = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.value = 320; lp.Q.value = 0.7;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.5);
+      g.gain.setValueAtTime(0.09, t + dur - 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      // motor: onda grave que le da el "cuerpo" mecánico
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.value = 47;
+      const og = ctx.createGain(); og.gain.value = 0.035;
+      o.connect(og); og.connect(lp);
+      o.start(t); o.stop(t + dur);
+
+      src.connect(lp); lp.connect(g); g.connect(sesion);
+      src.start(t); src.stop(t + dur);
+    }
+
+    /* --- 2-POP: tono de 1 kHz de exactamente 1 fotograma (1/24 s) ---
+       Es la marca de sincronismo real que va 2 segundos antes del
+       primer fotograma de programa. Acá cae sobre el "2".            */
+    function pop(t) {
+      const o = ctx.createOscillator();
+      o.type = 'sine'; o.frequency.value = 1000;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.22, t + 0.004);
+      g.gain.setValueAtTime(0.22, t + 0.038);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.042);
+      o.connect(g); g.connect(sesion);
+      o.start(t); o.stop(t + 0.06);
+    }
+
+    /* ==================================================================
+       PIEZA DE ESPERA — composición original, instrumental.
+       Cuatro compases en 4/4 a 74 BPM que giran en bucle: caja de
+       música arriba, colchón de cuerdas abajo. Do – Sol – Lam – Fa:
+       la vuelta armónica más melancólica que existe, y no se agota
+       al repetirse, que es justo lo que necesita un bucle de espera.
+    ================================================================== */
+    let ambGain = null, ambTimer = null, ambProx = 0, ambCompas = 0;
+
+    const BPM    = 74;
+    const PULSO  = 60 / BPM;
+    const COMPAS = PULSO * 4;
+
+    function progresion() {
+      return [
+        { pad: [N.C3, N.E3, N.G3], arp: [N.C5, N.E5, N.G5, N.C6, N.G5, N.E5, N.G5, N.E5] },
+        { pad: [N.G3, N.B3, N.D4], arp: [N.B3*2, N.D5, N.G5, N.D5, N.G5, N.B3*2, N.D5, N.G5] },
+        { pad: [N.A3, N.C4, N.E4], arp: [N.A4, N.C5, N.E5, N.A5, N.E5, N.C5, N.E5, N.C5] },
+        { pad: [N.F3, N.A3, N.C4], arp: [N.F4, N.A4, N.C5, N.F5, N.C5, N.A4, N.C5, N.A4] }
+      ];
+    }
+
+    function compasAmbiente(c, t) {
+      // colchón de cuerdas, muy por debajo
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'lowpass'; filtro.frequency.value = 900;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.055, t + COMPAS * 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + COMPAS);
+      filtro.connect(g); g.connect(ambGain);
+
+      c.pad.forEach((f, i) => [-5, 5].forEach(det => {
+        const o = ctx.createOscillator();
+        o.type = 'triangle'; o.frequency.value = f; o.detune.value = det + i;
+        const og = ctx.createGain(); og.gain.value = 1 / (c.pad.length * 2);
+        o.connect(og); og.connect(filtro);
+        o.start(t); o.stop(t + COMPAS + 0.2);
+      }));
+
+      // caja de música: corcheas con acentos suaves
+      c.arp.forEach((f, i) => {
+        const tt = t + i * (COMPAS / 8);
+        const vol = (i % 4 === 0) ? 0.055 : 0.032;
+        const gg = ctx.createGain();
+        gg.gain.setValueAtTime(0.0001, tt);
+        gg.gain.exponentialRampToValueAtTime(vol, tt + 0.01);
+        gg.gain.exponentialRampToValueAtTime(0.0001, tt + 1.8);
+        gg.connect(ambGain);
+        const rev = ctx.createGain(); rev.gain.value = 0.5;
+        gg.connect(rev); rev.connect(verb);
+
+        [['sine', 1, 1], ['triangle', 2.005, 0.15]].forEach(([tipo, m, v]) => {
+          const o = ctx.createOscillator();
+          o.type = tipo; o.frequency.value = f * m;
+          const og = ctx.createGain(); og.gain.value = v;
+          o.connect(og); og.connect(gg);
+          o.start(tt); o.stop(tt + 1.9);
+        });
+      });
+    }
+
+    function agendarAmbiente() {
+      const P = progresion();
+      while (ambProx < ctx.currentTime + 2.2) {
+        compasAmbiente(P[ambCompas % P.length], ambProx);
+        ambProx += COMPAS;
+        ambCompas++;
+      }
+    }
+
+    return {
+      /* Bucle de espera sobre la portada. Solo se llama después de un
+         gesto del usuario: el navegador no permite audio antes.      */
+      ambiente() {
+        init();
+        if (ctx.state === 'suspended') ctx.resume();
+        if (ambTimer) return;
+
+        ambGain = ctx.createGain();
+        ambGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        ambGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.5);  // entra de a poco
+        ambGain.connect(master);
+
+        ambProx = ctx.currentTime + 0.15;
+        ambCompas = 0;
+        agendarAmbiente();
+        ambTimer = setInterval(agendarAmbiente, 400);
+      },
+
+      ambienteFuera(seg = 1.2) {
+        if (ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+        if (!ambGain) return;
+        const t = ctx.currentTime;
+        ambGain.gain.cancelScheduledValues(t);
+        ambGain.gain.setValueAtTime(ambGain.gain.value, t);
+        ambGain.gain.linearRampToValueAtTime(0, t + seg);
+        ambGain = null;
+      },
+
+      /* Pre-roll: leader de academia.
+         numeros = cuántos números se cuentan antes del "2".
+         Devuelve nada; el timing visual lo maneja el orquestador.   */
+      leader(numeros, porNumero, negroFinal) {
+        init();
+        if (ctx.state === 'suspended') ctx.resume();
+        const t = nuevaSesion();
+        const total = (numeros * porNumero + negroFinal) / 1000;
+
+        proyector(t, total + 0.4);
+        for (let i = 0; i < numeros; i++) tick(t + i * porNumero / 1000, 0.075);
+        pop(t + numeros * porNumero / 1000);   // el 2-pop, sobre el "2"
+      },
+
+      // t0 = momento en que arrancan los créditos
+      creditos(porRol, offsetRoles, offsetFinal, largoFinal) {
+        init();
+        if (ctx.state === 'suspended') ctx.resume();
+        const t = nuevaSesion();
+
+        whoosh(t);
+
+        // colchón de cuerdas
+        acorde([N.A3, N.C4, N.E4],        t + 0.15, 2.9, 0.10);
+        acorde([N.F3, N.A3, N.C4],        t + 2.60, 2.9, 0.10);
+        acorde([N.G3, N.B3, N.D4],        t + 5.00, 2.2, 0.11);
+        // resolución cálida sobre la placa final
+        acorde([N.C3, N.E3, N.G3, N.D4],  t + offsetFinal - 0.25, largoFinal + 1.4, 0.13);
+
+        // caja de música + tick, sincronizados con cada rol
+        ARPEGIO.forEach((f, i) => {
+          const tt = t + offsetRoles + i * porRol;
+          nota(f, tt, 2.4, 0.085);
+          tick(tt, 0.055);
+        });
+
+        // campanita sobre "PSM IT Solutions"
+        nota(N.C5, t + offsetFinal + 0.30, 3.4, 0.075);
+        nota(N.G5, t + offsetFinal + 0.45, 3.2, 0.045);
+        nota(N.C6, t + offsetFinal + 1.60, 2.8, 0.035);
+      },
+
+      // baja la música para dejar entrar el audio del video
+      salir(seg = 1.0) {
+        if (!ctx || !sesion) return;
+        const t = ctx.currentTime;
+        sesion.gain.cancelScheduledValues(t);
+        sesion.gain.setValueAtTime(sesion.gain.value, t);
+        sesion.gain.linearRampToValueAtTime(0, t + seg);
+      },
+
+      cortar() {
+        if (!ctx || !sesion) return;
+        sesion.gain.cancelScheduledValues(ctx.currentTime);
+        sesion.gain.setValueAtTime(0, ctx.currentTime);
+      },
+
+      mudo(activar) {
+        if (!ctx) return;
+        master.gain.setTargetAtTime(activar ? 0 : VOL, ctx.currentTime, 0.05);
+      }
+    };
+  })();
+
+  const escena     = document.getElementById('escena');
+  const play       = document.getElementById('play');
+  const video      = document.getElementById('video');
+  const numero     = document.getElementById('numero');
+  const rol        = document.getElementById('rol');
+  const rolSpan    = rol.querySelector('span');
+  const placaAgus  = document.getElementById('placaAgus');
+  const placaFinal = document.getElementById('placaFinal');
+
+  let timers = [];
+  const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const limpiar = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function arrancar() {
+    if (escena.classList.contains('arrancado')) return;
+    escena.classList.add('arrancado');
+    aPantallaCompleta();       // dentro del mismo gesto del click
+    cortarAmbiente();          // el bucle de espera se va con la portada
+
+    /* ---------- ACTO 0: pre-roll ---------- */
+    const inicioLeader = 500 + NEGRO_CABEZA;
+
+    luego(() => {
+      escena.classList.add('leader');
+      numero.textContent = CUENTA[0];
+      AUDIO.leader(CUENTA.length + 1, POR_NUMERO, FLASH_DOS + NEGRO_PREV);
+    }, inicioLeader);
+
+    CUENTA.slice(1).forEach((n, i) => {
+      luego(() => { numero.textContent = n; }, inicioLeader + (i + 1) * POR_NUMERO);
+    });
+
+    // el "2": un solo fotograma, y corte seco a negro
+    const elDos = inicioLeader + CUENTA.length * POR_NUMERO;
+    luego(() => { numero.textContent = '2'; }, elDos);
+    luego(() => { escena.classList.remove('leader'); }, elDos + FLASH_DOS);
+
+    /* ---------- ACTO 1: creditos ---------- */
+    const inicioCreditos = elDos + FLASH_DOS + NEGRO_PREV;
+
+    luego(() => {
+      escena.classList.add('creditos');
+      AUDIO.creditos(POR_ROL / 1000,
+                     ENTRADA / 1000,
+                     (ENTRADA + ROLES.length * POR_ROL + CORTE) / 1000,
+                     PLACA_FINAL / 1000);
+    }, inicioCreditos);
+
+    const t = inicioCreditos + ENTRADA;
+    luego(() => placaAgus.classList.add('visible'), inicioCreditos + 250);
+
+    ROLES.forEach((texto, i) => {
+      luego(() => {
+        rolSpan.textContent = texto;
+        rol.classList.remove('cambia');
+        void rol.offsetWidth;          // reinicia la animacion
+        rol.classList.add('cambia');
+      }, t + i * POR_ROL);
+    });
+
+    const finChiste = t + ROLES.length * POR_ROL;
+    luego(() => placaAgus.classList.remove('visible'), finChiste);
+
+    // --- placa de agradecimiento ---
+    const inicioFinal = finChiste + CORTE;
+    luego(() => placaFinal.classList.add('visible'), inicioFinal);
+    luego(() => placaFinal.classList.remove('visible'), inicioFinal + PLACA_FINAL);
+
+    /* ---------- ACTO 2: video ---------- */
+    const inicioVideo = inicioFinal + PLACA_FINAL + SALIDA;
+    luego(() => AUDIO.salir(0.9), inicioVideo - 700);
+    luego(() => {
+      escena.classList.add('reproduciendo');
+      escena.classList.remove('creditos');
+      video.play().catch(() => {});
+    }, inicioVideo);
+  }
+
+  function reiniciar() {
+    limpiar();
+    AUDIO.cortar();
+    video.pause();
+    video.currentTime = 0;
+    placaAgus.classList.remove('visible');
+    placaFinal.classList.remove('visible');
+    rolSpan.textContent = '';
+    numero.textContent = '';
+    // se quita 'arrancado' ANTES de salir: evita que fullscreenchange reentre
+    escena.classList.remove('arrancado', 'leader', 'creditos', 'reproduciendo');
+    salirPantallaCompleta();
+    // al volver a la portada vuelve el bucle de espera
+    luego(iniciarAmbiente, 500);
+  }
+
+  /* ==================================================================
+     BUCLE DE ESPERA SOBRE LA PORTADA
+     ------------------------------------------------------------------
+     PARA PONER TU PROPIA MÚSICA:
+        dejá el archivo de audio en esta misma carpeta (web\) con
+        cualquiera de estos nombres y cualquiera de estos formatos.
+        La página lo encuentra sola al abrirse; no hay que tocar nada.
+
+           nombres : intro · musica · theme · tema · greys · soundtrack
+           formatos: mp3 · m4a · ogg · opus · wav · webm · aac · flac
+
+        Si no encuentra ninguno, suena la pieza instrumental original.
+     ------------------------------------------------------------------
+     Los navegadores no permiten reproducir audio sin un gesto previo
+     del usuario: por eso arranca con el primer click en la pantalla.
+  ================================================================== */
+  const VOL_INTRO = 0.38;
+  const CRUCE     = 2.4;      // segundos de cruce al reenganchar el bucle
+
+  const NOMBRES  = ['intro', 'musica', 'theme', 'tema', 'greys', 'soundtrack'];
+  const FORMATOS = ['mp3', 'm4a', 'ogg', 'opus', 'wav', 'webm', 'aac', 'flac'];
+
+  let pistaURL   = null;      // archivo encontrado, si hay
+  let ambienteOn = false;
+  let usaArchivo = false;
+
+  function fundir(el, desde, hasta, ms) {
+    const t0 = performance.now();
+    el.volume = Math.max(0, Math.min(1, desde));
+    (function paso(t) {
+      const k = Math.min(1, (t - t0) / ms);
+      el.volume = Math.max(0, Math.min(1, desde + (hasta - desde) * k));
+      if (k < 1) requestAnimationFrame(paso);
+    })(t0);
+  }
+
+  /* --- Busca la pista probando cada combinación nombre/formato.
+         No hace falta gesto del usuario: solo lee metadatos.       --- */
+  function buscarPista() {
+    return new Promise(resolve => {
+      const urls = [];
+      NOMBRES.forEach(n => FORMATOS.forEach(f => urls.push(n + '.' + f)));
+
+      let listo = false, faltan = urls.length;
+      urls.forEach(url => {
+        const a = new Audio();
+        a.preload = 'metadata';
+        const cerrar = () => {
+          a.removeEventListener('loadedmetadata', ok);
+          a.removeEventListener('error', mal);
+          if (--faltan === 0 && !listo) resolve(null);
+        };
+        const ok  = () => { if (!listo) { listo = true; resolve(url); } cerrar(); };
+        const mal = () => cerrar();
+        a.addEventListener('loadedmetadata', ok);
+        a.addEventListener('error', mal);
+        a.src = url;
+      });
+    });
+  }
+
+  /* --- Bucle con cruce.
+         Un tema de apertura no está compuesto para repetirse, así que
+         el `loop` crudo deja una costura audible. Con dos reproductores
+         cruzándose 2,4 s el reenganche no se escucha.              --- */
+  const pistaA = new Audio(), pistaB = new Audio();
+  [pistaA, pistaB].forEach(p => { p.preload = 'auto'; p.volume = 0; });
+  let activo = null, cronoLoop = null, cruzando = false;
+
+  function vigilarBucle() {
+    clearInterval(cronoLoop);
+    cronoLoop = setInterval(() => {
+      if (!activo || cruzando || !isFinite(activo.duration)) return;
+      if (activo.duration - activo.currentTime > CRUCE) return;
+
+      cruzando = true;
+      const otro  = (activo === pistaA) ? pistaB : pistaA;
+      const viejo = activo;
+      otro.currentTime = 0;
+      otro.volume = 0;
+      otro.play().catch(() => {});
+      if (!mudo) fundir(otro, 0, VOL_INTRO, CRUCE * 1000);
+      fundir(viejo, viejo.volume, 0, CRUCE * 1000);
+      activo = otro;
+      setTimeout(() => {
+        viejo.pause(); viejo.currentTime = 0; cruzando = false;
+      }, CRUCE * 1000 + 120);
+    }, 150);
+  }
+
+  function iniciarAmbiente() {
+    if (ambienteOn || escena.classList.contains('arrancado')) return;
+    ambienteOn = true;
+
+    if (!pistaURL) {                 // no hay archivo -> pieza original
+      usaArchivo = false;
+      AUDIO.ambiente();
+      return;
+    }
+
+    usaArchivo = true;
+    activo = pistaA;
+    activo.currentTime = 0;
+    activo.volume = 0;
+    activo.play().then(() => {
+      if (!ambienteOn) { activo.pause(); return; }
+      if (!mudo) fundir(activo, 0, VOL_INTRO, 2500);
+      vigilarBucle();
+    }).catch(() => {                 // si el navegador la rechaza, no quedar en silencio
+      usaArchivo = false;
+      if (ambienteOn) AUDIO.ambiente();
+    });
+  }
+
+  function cortarAmbiente() {
+    if (!ambienteOn) return;
+    ambienteOn = false;
+    if (usaArchivo) {
+      clearInterval(cronoLoop);
+      cruzando = false;
+      [pistaA, pistaB].forEach(p => {
+        if (p.paused) return;
+        fundir(p, p.volume, 0, 1100);
+        setTimeout(() => { p.pause(); p.currentTime = 0; }, 1200);
+      });
+    } else {
+      AUDIO.ambienteFuera(1.1);
+    }
+  }
+
+  // la búsqueda arranca al cargar la página, antes del primer click
+  buscarPista().then(url => {
+    pistaURL = url;
+    if (url) { pistaA.src = url; pistaB.src = url; }
+  });
+
+  // cualquier gesto sirve; el Play también lo dispara pero arranca la peli
+  document.addEventListener('pointerdown', iniciarAmbiente, { once: false });
+  document.addEventListener('keydown', iniciarAmbiente);
+
+  const mudo = false;   // sin botón de silencio: el volumen es el del sistema
+
+  /* ==================================================================
+     PANTALLA COMPLETA
+     Se pide en el mismo gesto del Play (los navegadores solo la
+     conceden dentro de un gesto del usuario) y se suelta al terminar.
+  ================================================================== */
+  function aPantallaCompleta() {
+    const el = escena;
+    const pedir = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (pedir) { try { pedir.call(el, { navigationUI: 'hide' }); } catch (e) { /* sigue en ventana */ } }
+  }
+
+  function salirPantallaCompleta() {
+    const salir = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try { salir.call(document); } catch (e) { /* nada */ }
+    }
+  }
+
+  // salir de pantalla completa (Esc / F11) equivale a volver a la portada
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && escena.classList.contains('arrancado')) reiniciar();
+  });
+
+  play.addEventListener('click', arrancar);
+  video.addEventListener('ended', reiniciar);
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !escena.classList.contains('arrancado')) {
+      e.preventDefault(); arrancar();
+    }
+  });
+</script>
+</body>
+</html>
