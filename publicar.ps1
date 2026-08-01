@@ -34,47 +34,77 @@ function Cerrar($codigo) {
 
 try {
 
-  # --- que archivo de audio va a usar la pagina -----------------------
-  $NOMBRES  = @('intro','musica','theme','tema','greys','soundtrack')
-  $FORMATOS = @('mp3','m4a','ogg','opus','wav','webm','aac','flac')
-  $audios = @()
-  foreach ($n in $NOMBRES) { foreach ($f in $FORMATOS) {
-    $ruta = Join-Path $CARPETA "$n.$f"
-    if (Test-Path -LiteralPath $ruta) { $audios += (Get-Item -LiteralPath $ruta) }
-  }}
+  # ====================================================================
+  #  MUSICA DEL MENU
+  #  Busca CUALQUIER archivo de audio de la carpeta, se llame como se
+  #  llame, y le corrige el nombre solo para que la pagina lo encuentre.
+  #  Si no hay ninguno, NO publica: el sitio nunca queda sin musica.
+  # ====================================================================
+  $EXT_AUDIO = @('mp3','m4a','ogg','opus','wav','webm','aac','flac')
+  $NOMBRE_OK = 'intro'          # el primer nombre que busca la pagina
 
   Titulo "PUBLICAR  ->  $SITIO"
 
-  if ($audios.Count -eq 0) {
-    Write-Host "AVISO: no hay archivo de audio en la carpeta." -ForegroundColor Yellow
-    Write-Host "       El sitio va a sonar con la pieza instrumental original." -ForegroundColor Yellow
-  } else {
-    $a = $audios[0]
-    Write-Host "Musica del menu: " -NoNewline
-    Write-Host $a.Name -ForegroundColor Green -NoNewline
-    Write-Host ("  (" + [math]::Round($a.Length/1KB,1) + " KB)")
+  $todos = @(Get-ChildItem -LiteralPath $CARPETA -File | Where-Object {
+    ($EXT_AUDIO -contains $_.Extension.TrimStart('.').ToLower()) -and
+    ($_.Name -notlike '_sin-usar_*')
+  })
 
-    if ($a.Name -cne $a.Name.ToLower()) {
-      Write-Host "AVISO: el nombre tiene mayusculas. En GitHub las URLs" -ForegroundColor Yellow
-      Write-Host "       distinguen mayusculas y no se va a encontrar." -ForegroundColor Yellow
-    }
-    if ($audios.Count -gt 1) {
-      Write-Host ("AVISO: hay " + $audios.Count + " archivos de audio y la pagina toma UNO solo.") -ForegroundColor Yellow
-      $audios | ForEach-Object { Write-Host ("         - " + $_.Name) -ForegroundColor Yellow }
-    }
+  # --- sin musica: se frena aca ---------------------------------------
+  if ($todos.Count -eq 0) {
+    Write-Host ""
+    Write-Host "NO HAY NINGUN ARCHIVO DE MUSICA EN LA CARPETA." -ForegroundColor Red
+    Write-Host ""
+    Write-Host "  No se publico nada, a proposito: el sitio no puede" -ForegroundColor Yellow
+    Write-Host "  quedar sin musica." -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "  Copia el archivo de audio a esta carpeta:" -ForegroundColor White
+    Write-Host "    $CARPETA" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host ("  Formatos validos: " + ($EXT_AUDIO -join ', ')) -ForegroundColor White
+    Write-Host "  El nombre no importa: yo se lo corrijo." -ForegroundColor White
+    Cerrar 1
+  }
 
-    # duracion real, si ffprobe esta disponible
-    $ffprobe = (Get-Command ffprobe -ErrorAction SilentlyContinue)
-    if ($ffprobe) {
-      $dur = & ffprobe -v error -show_entries format=duration -of csv=p=0 $a.FullName
-      if ($dur) {
-        $seg = [math]::Round([double]$dur, 1)
-        Write-Host ("Duracion       : " + $seg + " segundos")
-        if ($seg -lt 45) {
-          Write-Host "AVISO: dura muy poco para un tema de fondo. El bucle se va" -ForegroundColor Yellow
-          Write-Host "       a reenganchar todo el tiempo y se nota mucho." -ForegroundColor Yellow
-          Write-Host "       Puede ser un fragmento cortado o una nota de voz." -ForegroundColor Yellow
-        }
+  # --- si hay varios, gana el mas nuevo y los demas se apartan --------
+  $elegido = $todos | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($todos.Count -gt 1) {
+    Write-Host ("Hay " + $todos.Count + " archivos de audio. Uso el mas reciente:") -ForegroundColor Yellow
+    foreach ($otro in ($todos | Where-Object { $_.FullName -ne $elegido.FullName })) {
+      $apartado = "_sin-usar_" + $otro.Name
+      Rename-Item -LiteralPath $otro.FullName -NewName $apartado -Force
+      Write-Host ("  apartado : " + $otro.Name + "  ->  " + $apartado) -ForegroundColor DarkGray
+    }
+  }
+
+  # --- corregir el nombre para que la pagina lo encuentre -------------
+  $ext     = $elegido.Extension.TrimStart('.').ToLower()
+  $destino = "$NOMBRE_OK.$ext"
+  if ($elegido.Name -cne $destino) {
+    # si ya existia otro intro.<ext>, se aparta primero
+    $choque = Join-Path $CARPETA $destino
+    if ((Test-Path -LiteralPath $choque) -and ($choque -ne $elegido.FullName)) {
+      Rename-Item -LiteralPath $choque -NewName ("_sin-usar_" + $destino) -Force
+    }
+    Write-Host ("Nombre corregido: " + $elegido.Name + "  ->  " + $destino) -ForegroundColor Yellow
+    Rename-Item -LiteralPath $elegido.FullName -NewName $destino -Force
+    $elegido = Get-Item -LiteralPath (Join-Path $CARPETA $destino)
+  }
+
+  $audios = @($elegido)
+  Write-Host "Musica del menu: " -NoNewline
+  Write-Host $elegido.Name -ForegroundColor Green -NoNewline
+  Write-Host ("  (" + [math]::Round($elegido.Length/1KB,1) + " KB)")
+
+  # --- duracion real, si ffprobe esta disponible ----------------------
+  if (Get-Command ffprobe -ErrorAction SilentlyContinue) {
+    $dur = & ffprobe -v error -show_entries format=duration -of csv=p=0 $elegido.FullName
+    if ($dur) {
+      $seg = [math]::Round([double]$dur, 1)
+      Write-Host ("Duracion       : " + $seg + " segundos")
+      if ($seg -lt 45) {
+        Write-Host "AVISO: dura poco para un tema de fondo. El bucle se va a" -ForegroundColor Yellow
+        Write-Host "       reenganchar seguido y se nota." -ForegroundColor Yellow
       }
     }
   }

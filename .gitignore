@@ -1,0 +1,8 @@
+# Archivos de audio que el publicador aparto por duplicados.
+# Quedan en tu PC pero no se suben al sitio.
+_sin-usar_*
+
+# temporales de Windows
+Thumbs.db
+desktop.ini
+*.tmp
