@@ -13,11 +13,17 @@
     background: #000;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     overflow: hidden;
+    /* celular: sin rebote al arrastrar ni zoom por doble toque */
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
   }
 
   #escena {
     position: relative;
-    width: 100vw; height: 100vh;
+    width: 100vw;
+    height: 100vh;    /* respaldo para navegadores viejos */
+    height: 100dvh;   /* celular: descuenta las barras del navegador */
     display: flex; align-items: center; justify-content: center;
     background: #000;
   }
@@ -27,6 +33,7 @@
     position: relative;
     aspect-ratio: 16 / 9;
     width: min(100vw, calc(100vh * 16 / 9));
+    width: min(100vw, calc(100dvh * 16 / 9));
     background: #fff;
     transform-origin: 15.3% 33.3%;
     transition: transform .85s cubic-bezier(.6,.02,.2,1),
@@ -352,7 +359,9 @@
 
   <!-- VIDEO -->
   <div id="capaVideo">
-    <video id="video" src="video.mp4" playsinline preload="auto"></video>
+    <video id="video" src="video.mp4"
+         playsinline webkit-playsinline
+         preload="auto" disablepictureinpicture></video>
   </div>
 
 
@@ -741,6 +750,7 @@
   const escena     = document.getElementById('escena');
   const play       = document.getElementById('play');
   const video      = document.getElementById('video');
+  const capaVideo  = document.getElementById('capaVideo');
   const numero     = document.getElementById('numero');
   const rol        = document.getElementById('rol');
   const rolSpan    = rol.querySelector('span');
@@ -755,6 +765,7 @@
     if (escena.classList.contains('arrancado')) return;
     escena.classList.add('arrancado');
     aPantallaCompleta();       // dentro del mismo gesto del click
+    desbloquearVideo();        // idem: sin esto el celular no lo deja sonar
     cortarAmbiente();          // el bucle de espera se va con la portada
 
     /* ---------- ACTO 0: pre-roll ---------- */
@@ -812,7 +823,7 @@
     luego(() => {
       escena.classList.add('reproduciendo');
       escena.classList.remove('creditos');
-      video.play().catch(() => {});
+      reproducirVideo();
     }, inicioVideo);
   }
 
@@ -979,6 +990,49 @@
      Se pide en el mismo gesto del Play (los navegadores solo la
      conceden dentro de un gesto del usuario) y se suelta al terminar.
   ================================================================== */
+  /* ==================================================================
+     DESBLOQUEO DEL VIDEO  (el arreglo para celular)
+     ------------------------------------------------------------------
+     iOS y Android solo dejan reproducir video con sonido si el play()
+     ocurre DENTRO del gesto del usuario. Nuestro video arranca ~16 s
+     despues del toque, cuando ese permiso ya vencio: el navegador lo
+     bloqueaba y quedaba la pantalla en negro para siempre.
+
+     La solucion es "tocar" el elemento durante el gesto: se lo hace
+     reproducir un instante y se lo pausa enseguida. Eso lo deja
+     marcado como habilitado por el usuario, y el play() posterior ya
+     no se rechaza.
+  ================================================================== */
+  let videoListo = false;
+
+  function desbloquearVideo() {
+    try { video.load(); } catch (e) { /* nada */ }
+    const p = video.play();
+    if (p && p.then) {
+      p.then(() => {
+        video.pause();
+        video.currentTime = 0;
+        videoListo = true;
+      }).catch(() => { videoListo = false; });
+    } else {
+      try { video.pause(); video.currentTime = 0; videoListo = true; } catch (e) {}
+    }
+  }
+
+  /* Si aun asi el navegador lo rechaza, la capa del video queda
+     esperando un toque. Sin iconos: el toque es toda la pantalla. */
+  function reproducirVideo() {
+    const p = video.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        capaVideo.addEventListener('pointerdown', function reintento() {
+          capaVideo.removeEventListener('pointerdown', reintento);
+          video.play().catch(() => {});
+        });
+      });
+    }
+  }
+
   function aPantallaCompleta() {
     const el = escena;
     const pedir = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
